@@ -1,0 +1,49 @@
+services:
+  frontend:
+    build:
+      context: ./frontend
+    environment:
+      NEXT_PUBLIC_API_BASE_URL: http://localhost:8000
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+
+  backend:
+    build:
+      context: ./backend
+    environment:
+      DATABASE_URL: postgresql://postgres:password@postgres:5432/tokenguard
+      VALKEY_URL: redis://valkey:6379/0
+      CORS_ORIGINS: http://localhost:3000,http://127.0.0.1:3000
+      LITELLM_MOCK: ${LITELLM_MOCK:-false}
+      TRACELOOP_API_KEY: ${TRACELOOP_API_KEY:-}
+      TRACELOOP_TRACE_CONTENT: ${TRACELOOP_TRACE_CONTENT:-true}
+    ports:
+      - "8000:8000"
+    depends_on:
+      - valkey
+      - postgres
+
+  valkey:
+    image: valkey/valkey:latest
+    ports:
+      - "6379:6379"
+    volumes:
+      - valkey_data:/data
+    command: valkey-server --save 60 1 --loglevel warning
+
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: tokenguard
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  valkey_data:
+  postgres_data:
